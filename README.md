@@ -113,6 +113,14 @@ curl -H "Authorization: Bearer <your-token>" http://localhost:5000/api/users
 - `PUT /api/appointments/<id>` - Update an appointment
 - `GET /api/users/<id>/appointments` - Get all appointments for a user
 
+### Tickets (Protected)
+- `GET /api/tickets` - Get all tickets
+- `POST /api/tickets` - Create a new ticket
+- `GET /api/tickets/<id>` - Get a specific ticket by ID
+- `PUT /api/tickets/<id>` - Update a ticket
+- `DELETE /api/tickets/<id>` - Delete a ticket
+- `GET /api/users/<id>/tickets` - Get all tickets for a user
+
 ## Database
 
 The service uses **SQLite** for data persistence. The database file is automatically created at `dina_service.db` on first run.
@@ -121,6 +129,7 @@ The service uses **SQLite** for data persistence. The database file is automatic
 - `users` - User information (id, name, email, phone, created_at)
 - `orders` - Order tracking (id, user_id, description, amount, status, created_at, updated_at)
 - `appointments` - Appointment scheduling (id, user_id, title, description, appointment_date, status, created_at)
+- `tickets` - Support tickets (id, user_id, type, status, created_at, updated_at)
 
 ### Initialize with Sample Data
 
@@ -171,4 +180,28 @@ curl -X POST http://localhost:5000/api/appointments \
 # Get user appointments
 curl -H "Authorization: Bearer $TOKEN" \
   http://localhost:5000/api/users/1/appointments
+
+# Create a ticket (type: monitor, test, or clinical)
+curl -X POST http://localhost:5000/api/tickets \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": 1, "type": "monitor", "status": "Open"}'
+
+# Get all tickets
+curl -H "Authorization: Bearer $TOKEN" \
+  http://localhost:5000/api/tickets
+
+# Update ticket status
+curl -X PUT http://localhost:5000/api/tickets/1 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"status": "Closed"}'
+
+# Get user tickets
+curl -H "Authorization: Bearer $TOKEN" \
+  http://localhost:5000/api/users/1/tickets
+
+# Delete a ticket
+curl -X DELETE http://localhost:5000/api/tickets/1 \
+  -H "Authorization: Bearer $TOKEN"
 ```

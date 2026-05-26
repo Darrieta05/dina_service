@@ -1,6 +1,6 @@
 from flask import Flask, jsonify, request
 from datetime import datetime
-from models import db, User, Order, Appointment
+from models import db, User, Order, Appointment, Ticket
 from auth import token_required, generate_token
 import os
 
@@ -330,6 +330,118 @@ def get_user_appointments(user_id, user_token=None):
         "user_id": user_id,
         "appointments": [a.to_dict() for a in appointments],
         "count": len(appointments)
+    })
+
+
+# ===== TICKET ENDPOINTS =====
+
+@app.route("/api/tickets", methods=["GET"])
+@token_required
+def get_tickets(user_token=None):
+    """Get all tickets"""
+    tickets = Ticket.query.all()
+    return jsonify({
+        "tickets": [t.to_dict() for t in tickets],
+        "count": len(tickets)
+    })
+
+
+@app.route("/api/tickets", methods=["POST"])
+@token_required
+def create_ticket(user_token=None):
+    """Create a new ticket"""
+    data = request.get_json()
+    
+    required = ['user_id', 'type']
+    if not data or not all(field in data for field in required):
+        return jsonify({"error": f"{', '.join(required)} are required"}), 400
+    
+    # Validate ticket type
+    valid_types = ['monitor', 'test', 'clinical']
+    if data['type'] not in valid_types:
+        return jsonify({"error": f"type must be one of: {', '.join(valid_types)}"}), 400
+    
+    # Check if user exists
+    if not User.query.get(data['user_id']):
+        return jsonify({"error": "User not found"}), 404
+    
+    ticket = Ticket(
+        user_id=data['user_id'],
+        ticket_type=data['type'],
+        status=data.get('status', 'Open')
+    )
+    
+    db.session.add(ticket)
+    db.session.commit()
+    
+    return jsonify(ticket.to_dict()), 201
+
+
+@app.route("/api/tickets/<int:ticket_id>", methods=["GET"])
+@token_required
+def get_ticket(ticket_id, user_token=None):
+    """Get a specific ticket by ID"""
+    ticket = Ticket.query.get(ticket_id)
+    if ticket:
+        return jsonify(ticket.to_dict())
+    return jsonify({"error": "Ticket not found"}), 404
+
+
+@app.route("/api/tickets/<int:ticket_id>", methods=["PUT"])
+@token_required
+def update_ticket(ticket_id, user_token=None):
+    """Update a ticket"""
+    ticket = Ticket.query.get(ticket_id)
+    if not ticket:
+        return jsonify({"error": "Ticket not found"}), 404
+    
+    data = request.get_json()
+    
+    # Validate status if provided
+    if data.get('status'):
+        valid_statuses = ['Open', 'Closed']
+        if data['status'] not in valid_statuses:
+            return jsonify({"error": f"status must be one of: {', '.join(valid_statuses)}"}), 400
+        ticket.status = data['status']
+    
+    # Validate type if provided
+    if data.get('type'):
+        valid_types = ['monitor', 'test', 'clinical']
+        if data['type'] not in valid_types:
+            return jsonify({"error": f"type must be one of: {', '.join(valid_types)}"}), 400
+        ticket.ticket_type = data['type']
+    
+    db.session.commit()
+    return jsonify(ticket.to_dict())
+
+
+@app.route("/api/tickets/<int:ticket_id>", methods=["DELETE"])
+@token_required
+def delete_ticket(ticket_id, user_token=None):
+    """Delete a ticket"""
+    ticket = Ticket.query.get(ticket_id)
+    if not ticket:
+        return jsonify({"error": "Ticket not found"}), 404
+    
+    db.session.delete(ticket)
+    db.session.commit()
+    
+    return jsonify({"message": "Ticket deleted successfully"}), 200
+
+
+@app.route("/api/users/<int:user_id>/tickets", methods=["GET"])
+@token_required
+def get_user_tickets(user_id, user_token=None):
+    """Get all tickets for a specific user"""
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+    
+    tickets = Ticket.query.filter_by(user_id=user_id).all()
+    return jsonify({
+        "user_id": user_id,
+        "tickets": [t.to_dict() for t in tickets],
+        "count": len(tickets)
     })
 
 
