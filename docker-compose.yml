@@ -10,3 +10,13 @@ services:
     volumes:
       - .:/app
     container_name: dina_service_container
+    networks:
+      shared_net:
+        aliases:
+          - dina-service
+          - dina_service_container
+
+networks:
+  shared_net:
+    external: true
+    name: shared_net

@@ -4,9 +4,11 @@ Initialize the database with sample data.
 Run this script to populate the database with test data.
 """
 
-from app import app, db
-from models import User, Order, Appointment
+from app import app
+from core import db, User, OAuthClient
+from core.models import Order, Appointment, Ticket
 from datetime import datetime, timedelta
+
 
 def init_db():
     """Initialize database with sample data"""
@@ -24,6 +26,22 @@ def init_db():
         
         for user in users:
             db.session.add(user)
+        
+        db.session.commit()
+        
+        # Create OAuth clients for first two users
+        oauth_clients = []
+        for i, user in enumerate(users[:2], 1):
+            client_id, client_secret = OAuthClient.generate_client_credentials()
+            oauth_client = OAuthClient(
+                user_id=user.id,
+                client_id=client_id,
+                client_secret_hash=OAuthClient.hash_secret(client_secret),
+                client_name=f"{user.name}'s App",
+                description=f"OAuth client for {user.email}"
+            )
+            db.session.add(oauth_client)
+            oauth_clients.append((user, client_id, client_secret))
         
         db.session.commit()
         
@@ -75,6 +93,22 @@ def init_db():
         print(f"   Created {len(users)} users")
         print(f"   Created {len(orders)} orders")
         print(f"   Created {len(appointments)} appointments")
+        print(f"   Created {len(oauth_clients)} OAuth clients\n")
+        
+        # Display OAuth credentials
+        print("=" * 80)
+        print("🔐 OAuth 2.0 CLIENT CREDENTIALS")
+        print("=" * 80)
+        for user, client_id, client_secret in oauth_clients:
+            print(f"\nUser: {user.name} ({user.email})")
+            print(f"  Client ID:     {client_id}")
+            print(f"  Client Secret: {client_secret}")
+            print(f"\nGet access token with:")
+            print(f"  curl -X POST http://localhost:5000/api/auth/token \\")
+            print(f"    -H 'Content-Type: application/x-www-form-urlencoded' \\")
+            print(f"    -d 'grant_type=client_credentials&client_id={client_id}&client_secret={client_secret}'")
+        print("\n" + "=" * 80)
+
 
 if __name__ == "__main__":
     init_db()

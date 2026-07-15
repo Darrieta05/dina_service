@@ -47,11 +47,94 @@ The service will start on `http://localhost:5000`
 
 ## Authentication
 
-All data endpoints require Bearer token authentication. The service uses JWT (JSON Web Tokens) for security.
+The service implements **OAuth 2.0 client credentials grant** and supports JWT Bearer token authentication.
 
-### Getting a Token
+### OAuth 2.0 Client Credentials Flow (Recommended)
 
-Before accessing any protected endpoint, you need to get a Bearer token:
+This is the recommended approach for service-to-service authentication.
+
+#### Step 1: Register an OAuth Client
+
+First, authenticate with an existing token or use legacy user_id method to get initial access:
+
+```bash
+# Get initial token (legacy method with user_id)
+INITIAL_TOKEN=$(curl -s -X POST http://localhost:5000/api/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": 1}' | python -m json.tool | grep token | head -1 | cut -d'"' -f4)
+```
+
+Then create an OAuth client:
+
+```bash
+curl -X POST http://localhost:5000/api/oauth/clients \
+  -H "Authorization: Bearer $INITIAL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"client_name": "My App", "description": "My first OAuth client"}'
+```
+
+Response:
+```json
+{
+  "id": 1,
+  "client_id": "client_X1Y2Z3...",
+  "client_secret": "secret_A1B2C3...",
+  "client_name": "My App",
+  "description": "My first OAuth client",
+  "is_active": true,
+  "created_at": "2026-07-14T10:30:00",
+  "user_id": 1,
+  "note": "Store the client_secret securely. It will not be shown again."
+}
+```
+
+**⚠️ Important:** Save the `client_secret` securely. It will never be shown again!
+
+#### Step 2: Generate Access Token
+
+Use your client credentials to get an access token:
+
+**Form-urlencoded (OAuth 2.0 Standard):**
+```bash
+curl -X POST http://localhost:5000/api/auth/token \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "grant_type=client_credentials&client_id=client_X1Y2Z3...&client_secret=secret_A1B2C3..."
+```
+
+**Or JSON:**
+```bash
+curl -X POST http://localhost:5000/api/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "grant_type": "client_credentials",
+    "client_id": "client_X1Y2Z3...",
+    "client_secret": "secret_A1B2C3..."
+  }'
+```
+
+Response:
+```json
+{
+  "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
+  "token_type": "Bearer",
+  "expires_in": 86400,
+  "client_id": "client_X1Y2Z3...",
+  "user_id": 1
+}
+```
+
+#### Step 3: Use Access Token
+
+Use the `access_token` for all API requests:
+
+```bash
+curl -H "Authorization: Bearer <access_token>" \
+  http://localhost:5000/api/users
+```
+
+### Legacy Authentication (Deprecated)
+
+For quick testing, you can use the legacy user_id method:
 
 ```bash
 curl -X POST http://localhost:5000/api/auth/token \
@@ -59,38 +142,30 @@ curl -X POST http://localhost:5000/api/auth/token \
   -d '{"user_id": 1}'
 ```
 
-Response:
-```json
-{
-  "token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
-  "type": "Bearer",
-  "user_id": 1,
-  "user_name": "Alice Johnson",
-  "message": "Use this token in the Authorization header: 'Authorization: Bearer <token>'"
-}
-```
+## Security Best Practices
 
-### Using the Token
-
-Include the token in the `Authorization` header of all protected requests:
-
-```bash
-curl -H "Authorization: Bearer <your-token>" http://localhost:5000/api/users
-```
-
-### Security Notes
-
-- Tokens expire after 24 hours by default
-- In production, set the `SECRET_KEY` environment variable to a secure random string
-- Never commit the actual secret key to version control
-- Use HTTPS in production environments
+- **OAuth Client Secrets**: Store client secrets securely. They are hashed in the database and never shown after creation.
+- **Token Expiration**: Tokens expire after 24 hours. Implement token refresh logic in your client applications.
+- **HTTPS**: Always use HTTPS in production. Never transmit credentials over plain HTTP.
+- **Secret Key**: Set `SECRET_KEY` environment variable to a strong, random value in production.
+- **Rate Limiting**: Consider implementing rate limiting for the `/api/auth/token` endpoint in production.
+- **Client Deactivation**: Use the `is_active` flag to temporarily disable OAuth clients without deleting them.
 
 ## API Endpoints
+
+### Authentication (Public)
+- `POST /api/auth/token` - Get Bearer token (OAuth 2.0 client credentials or legacy user_id)
+
+### OAuth Client Management (Protected)
+- `POST /api/oauth/clients` - Create a new OAuth client
+- `GET /api/oauth/clients` - List all OAuth clients for authenticated user
+- `GET /api/oauth/clients/<id>` - Get details of a specific OAuth client
+- `PUT /api/oauth/clients/<id>` - Update an OAuth client
+- `DELETE /api/oauth/clients/<id>` - Delete an OAuth client
 
 ### General (Public)
 - `GET /` - Welcome message with service info
 - `GET /api/health` - Health check
-- `POST /api/auth/token` - Get Bearer token
 
 ### Users (Protected)
 - `GET /api/users` - Get all users
@@ -130,25 +205,54 @@ The service uses **SQLite** for data persistence. The database file is automatic
 - `orders` - Order tracking (id, user_id, description, amount, status, created_at, updated_at)
 - `appointments` - Appointment scheduling (id, user_id, title, description, appointment_date, status, created_at)
 - `tickets` - Support tickets (id, user_id, type, status, created_at, updated_at)
+- `oauth_clients` - OAuth 2.0 client credentials (id, user_id, client_id, client_secret_hash, client_name, is_active, created_at)
 
 ### Initialize with Sample Data
 
 ```bash
-python init_db.py
+python scripts/init_db.py
 ```
 
 This will create the tables and populate them with sample users, orders, and appointments for testing.
 
 ### Example API Requests
 
-**Step 1: Get a Bearer token**
+**OAuth 2.0 Client Credentials Flow (Recommended):**
+
 ```bash
-TOKEN=$(curl -s -X POST http://localhost:5000/api/auth/token \
+# 1. Get initial token using legacy user_id method
+INITIAL_TOKEN=$(curl -s -X POST http://localhost:5000/api/auth/token \
   -H "Content-Type: application/json" \
-  -d '{"user_id": 1}' | grep -o '"token":"[^"]*' | cut -d'"' -f4)
+  -d '{"user_id": 1}' | python -m json.tool | grep -m1 token | cut -d'"' -f4)
+
+# 2. Create an OAuth client
+OAUTH_RESPONSE=$(curl -s -X POST http://localhost:5000/api/oauth/clients \
+  -H "Authorization: Bearer $INITIAL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"client_name": "My App"}')
+
+# Extract credentials from response
+CLIENT_ID=$(echo $OAUTH_RESPONSE | python -c "import sys, json; print(json.load(sys.stdin)['client_id'])")
+CLIENT_SECRET=$(echo $OAUTH_RESPONSE | python -c "import sys, json; print(json.load(sys.stdin)['client_secret'])")
+
+# 3. Generate access token using client credentials
+ACCESS_TOKEN=$(curl -s -X POST http://localhost:5000/api/auth/token \
+  -H "Content-Type: application/json" \
+  -d "{\"grant_type\": \"client_credentials\", \"client_id\": \"$CLIENT_ID\", \"client_secret\": \"$CLIENT_SECRET\"}" \
+  | python -m json.tool | grep access_token | cut -d'"' -f4)
+
+# 4. Use access token for API requests
+curl -H "Authorization: Bearer $ACCESS_TOKEN" http://localhost:5000/api/users
 ```
 
-**Step 2: Use the token in requests**
+**Quick Testing (Legacy):**
+
+```bash
+# Step 1: Get token
+TOKEN=$(curl -s -X POST http://localhost:5000/api/auth/token \
+  -H "Content-Type: application/json" \
+  -d '{"user_id": 1}' | python -m json.tool | grep token | head -1 | cut -d'"' -f4)
+```
 
 ```bash
 # Get all users

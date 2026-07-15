@@ -6,8 +6,15 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
+# Copy configuration files
+COPY config.py .
 COPY app.py .
+
+# Copy application packages
+COPY core/ ./core/
+COPY api/ ./api/
+COPY services/ ./services/
+COPY utils/ ./utils/
 
 # Expose port
 EXPOSE 5000
