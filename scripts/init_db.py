@@ -4,15 +4,23 @@ Initialize the database with sample data.
 Run this script to populate the database with test data.
 """
 
-from app import app
+import sys
+from pathlib import Path
+from datetime import datetime, timedelta
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from core import db, User, OAuthClient
 from core.models import Order, Appointment, Ticket
-from datetime import datetime, timedelta
+from app import app as flask_app
 
 
 def init_db():
     """Initialize database with sample data"""
-    with app.app_context():
+    with flask_app.app_context():
         # Clear existing data
         db.drop_all()
         db.create_all()
