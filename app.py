@@ -37,41 +37,6 @@ def create_app(config_name='development'):
     @app.route('/api/health', methods=['GET'])
     def health():
         return jsonify({"status": "healthy", "message": "Dina Service is running"}), 200
-
-    # ticket statuses endpoint
-    @app.route('/ticket_status', methods=['GET'])
-    def estados_boleta():
-        statuses = [
-            {
-                "estado_tecnico": "Recepción",
-                "nombre_para_paciente": "¡Hemos recibido tu audífono!"
-            },
-            {
-                "estado_tecnico": "Despacho (a clínica)",
-                "nombre_para_paciente": "¡En camino a nuestros expertos!"
-            },
-            {
-                "estado_tecnico": "Laboratorio",
-                "nombre_para_paciente": "¡Estamos trabajando en tu audífono!"
-            },
-            {
-                "estado_tecnico": "Inventario",
-                "nombre_para_paciente": "¡Preparando lo mejor para vos!"
-            },
-            {
-                "estado_tecnico": "Control de Calidad",
-                "nombre_para_paciente": "¡Casi listo para regresar a vos!"
-            },
-            {
-                "estado_tecnico": "Recepción (regreso)",
-                "nombre_para_paciente": "¡De vuelta a tu clínica!"
-            }
-        ]
-
-        return jsonify({
-            "statuses": statuses,
-            "count": len(statuses)
-        }), 200
     
     # Root endpoint
     @app.route('/', methods=['GET'])
