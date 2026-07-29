@@ -100,6 +100,24 @@ class Ticket(db.Model):
         }
 
 
+class TicketState(db.Model):
+    __tablename__ = 'ticket_states'
+
+    id = db.Column(db.Integer, primary_key=True)
+    status = db.Column(db.String(100), nullable=False, unique=True)
+    description = db.Column(db.String(255), nullable=False)
+    is_archived = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'status': self.status,
+            'description': self.description
+        }
+
+
 class OAuthClient(db.Model):
     __tablename__ = 'oauth_clients'
     

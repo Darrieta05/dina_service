@@ -14,7 +14,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from core import db, User, OAuthClient
-from core.models import Order, Appointment, Ticket
+from core.models import Order, Appointment, Ticket, TicketState
 from app import app as flask_app
 
 
@@ -97,10 +97,26 @@ def init_db():
         
         db.session.commit()
         
+        # Create sample ticket states
+        ticket_states = [
+            TicketState(status="Recepción", description="¡Hemos recibido tu audífono!"),
+            TicketState(status="Despacho (a clínica)", description="¡En camino a nuestros expertos!"),
+            TicketState(status="Laboratorio", description="¡Estamos trabajando en tu audífono!"),
+            TicketState(status="Inventario", description="¡Preparando lo mejor para vos!"),
+            TicketState(status="Control de Calidad", description="¡Casi listo para regresar a vos!"),
+            TicketState(status="Recepción (regreso)", description="¡De vuelta a tu clínica!"),
+        ]
+
+        for ticket_state in ticket_states:
+            db.session.add(ticket_state)
+
+        db.session.commit()
+
         print("✅ Database initialized successfully!")
         print(f"   Created {len(users)} users")
         print(f"   Created {len(orders)} orders")
         print(f"   Created {len(appointments)} appointments")
+        print(f"   Created {len(ticket_states)} ticket states")
         print(f"   Created {len(oauth_clients)} OAuth clients\n")
         
         # Display OAuth credentials

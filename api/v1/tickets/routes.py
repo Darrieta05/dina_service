@@ -1,9 +1,19 @@
 """Ticket management routes"""
 from flask import Blueprint, request, jsonify
-from core.models import db, User, Ticket
+from core.models import db, User, Ticket, TicketState
 from core.auth import token_required
 
 tickets_bp = Blueprint('tickets', __name__, url_prefix='/api/tickets')
+
+
+@tickets_bp.route('/statuses', methods=['GET'])
+def get_ticket_statuses():
+    """Get all active ticket statuses"""
+    statuses = TicketState.query.filter_by(is_archived=False).all()
+    return jsonify({
+        "statuses": [s.to_dict() for s in statuses],
+        "count": len(statuses)
+    }), 200
 
 
 @tickets_bp.route('', methods=['GET'])
