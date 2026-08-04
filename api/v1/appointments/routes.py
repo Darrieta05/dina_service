@@ -1,7 +1,7 @@
 """Appointment management routes"""
 from flask import Blueprint, request, jsonify
 from datetime import datetime
-from core.models import db, User, Appointment
+from core.models import db, Patient, Doctor, ConsultingRoom, Appointment
 from core.auth import token_required
 
 appointments_bp = Blueprint('appointments', __name__, url_prefix='/api/appointments')
@@ -24,23 +24,29 @@ def create_appointment(user_token=None):
     """Create a new appointment"""
     data = request.get_json()
     
-    required = ['user_id', 'title', 'appointment_date']
+    required = ['patient_id', 'doctor_id', 'room_id', 'title', 'date']
     if not data or not all(field in data for field in required):
         return jsonify({"error": f"{', '.join(required)} are required"}), 400
     
-    if not User.query.get(data['user_id']):
-        return jsonify({"error": "User not found"}), 404
+    if not Patient.query.get(data['patient_id']):
+        return jsonify({"error": "Patient not found"}), 404
+    if not Doctor.query.get(data['doctor_id']):
+        return jsonify({"error": "Doctor not found"}), 404
+    if not ConsultingRoom.query.get(data['room_id']):
+        return jsonify({"error": "Consulting room not found"}), 404
     
     try:
-        appointment_date = datetime.fromisoformat(data['appointment_date'])
+        appointment_date = datetime.fromisoformat(data['date'])
     except ValueError:
-        return jsonify({"error": "Invalid appointment_date format (use ISO format)"}), 400
+        return jsonify({"error": "Invalid date format (use ISO format)"}), 400
     
     appointment = Appointment(
-        user_id=data['user_id'],
+        patient_id=data['patient_id'],
+        doctor_id=data['doctor_id'],
+        room_id=data['room_id'],
         title=data['title'],
         description=data.get('description'),
-        appointment_date=appointment_date,
+        date=appointment_date,
         status=data.get('status', 'scheduled')
     )
     
@@ -69,17 +75,42 @@ def update_appointment(appointment_id, user_token=None):
         return jsonify({"error": "Appointment not found"}), 404
     
     data = request.get_json()
+    if data.get('patient_id'):
+        if not Patient.query.get(data['patient_id']):
+            return jsonify({"error": "Patient not found"}), 404
+        appointment.patient_id = data['patient_id']
+    if data.get('doctor_id'):
+        if not Doctor.query.get(data['doctor_id']):
+            return jsonify({"error": "Doctor not found"}), 404
+        appointment.doctor_id = data['doctor_id']
+    if data.get('room_id'):
+        if not ConsultingRoom.query.get(data['room_id']):
+            return jsonify({"error": "Consulting room not found"}), 404
+        appointment.room_id = data['room_id']
     if data.get('title'):
         appointment.title = data['title']
-    if data.get('description'):
+    if 'description' in data:
         appointment.description = data['description']
-    if data.get('appointment_date'):
+    if data.get('date'):
         try:
-            appointment.appointment_date = datetime.fromisoformat(data['appointment_date'])
+            appointment.date = datetime.fromisoformat(data['date'])
         except ValueError:
-            return jsonify({"error": "Invalid appointment_date format"}), 400
+            return jsonify({"error": "Invalid date format"}), 400
     if data.get('status'):
         appointment.status = data['status']
     
     db.session.commit()
     return jsonify(appointment.to_dict())
+
+
+@appointments_bp.route('/<int:appointment_id>', methods=['DELETE'])
+@token_required
+def delete_appointment(appointment_id, user_token=None):
+    """Delete an appointment"""
+    appointment = Appointment.query.get(appointment_id)
+    if not appointment:
+        return jsonify({"error": "Appointment not found"}), 404
+
+    db.session.delete(appointment)
+    db.session.commit()
+    return jsonify({"message": "Appointment deleted successfully"}), 200

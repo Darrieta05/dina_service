@@ -1,6 +1,6 @@
 """Ticket management routes"""
 from flask import Blueprint, request, jsonify
-from core.models import db, User, Ticket, TicketState
+from core.models import db, Order, Ticket, TicketStatus
 from core.auth import token_required
 
 tickets_bp = Blueprint('tickets', __name__, url_prefix='/api/tickets')
@@ -9,7 +9,7 @@ tickets_bp = Blueprint('tickets', __name__, url_prefix='/api/tickets')
 @tickets_bp.route('/statuses', methods=['GET'])
 def get_ticket_statuses():
     """Get all active ticket statuses"""
-    statuses = TicketState.query.filter_by(is_archived=False).all()
+    statuses = TicketStatus.query.filter_by(is_archived=False).all()
     return jsonify({
         "statuses": [s.to_dict() for s in statuses],
         "count": len(statuses)
@@ -33,7 +33,7 @@ def create_ticket(user_token=None):
     """Create a new ticket"""
     data = request.get_json()
     
-    required = ['user_id', 'type']
+    required = ['order_id', 'status_id', 'type']
     if not data or not all(field in data for field in required):
         return jsonify({"error": f"{', '.join(required)} are required"}), 400
     
@@ -41,13 +41,15 @@ def create_ticket(user_token=None):
     if data['type'] not in valid_types:
         return jsonify({"error": f"type must be one of: {', '.join(valid_types)}"}), 400
     
-    if not User.query.get(data['user_id']):
-        return jsonify({"error": "User not found"}), 404
+    if not Order.query.get(data['order_id']):
+        return jsonify({"error": "Order not found"}), 404
+    if not TicketStatus.query.get(data['status_id']):
+        return jsonify({"error": "Ticket status not found"}), 404
     
     ticket = Ticket(
-        user_id=data['user_id'],
-        ticket_type=data['type'],
-        status=data.get('status', 'Open')
+        order_id=data['order_id'],
+        status_id=data['status_id'],
+        type=data['type']
     )
     
     db.session.add(ticket)
@@ -76,17 +78,21 @@ def update_ticket(ticket_id, user_token=None):
     
     data = request.get_json()
     
-    if data.get('status'):
-        valid_statuses = ['Open', 'Closed']
-        if data['status'] not in valid_statuses:
-            return jsonify({"error": f"status must be one of: {', '.join(valid_statuses)}"}), 400
-        ticket.status = data['status']
+    if data.get('order_id'):
+        if not Order.query.get(data['order_id']):
+            return jsonify({"error": "Order not found"}), 404
+        ticket.order_id = data['order_id']
+
+    if data.get('status_id'):
+        if not TicketStatus.query.get(data['status_id']):
+            return jsonify({"error": "Ticket status not found"}), 404
+        ticket.status_id = data['status_id']
     
     if data.get('type'):
         valid_types = ['monitor', 'test', 'clinical']
         if data['type'] not in valid_types:
             return jsonify({"error": f"type must be one of: {', '.join(valid_types)}"}), 400
-        ticket.ticket_type = data['type']
+        ticket.type = data['type']
     
     db.session.commit()
     return jsonify(ticket.to_dict())

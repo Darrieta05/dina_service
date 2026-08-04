@@ -1,6 +1,6 @@
 """Order management routes"""
 from flask import Blueprint, request, jsonify
-from core.models import db, User, Order
+from core.models import db, Patient, Order
 from core.auth import token_required
 
 orders_bp = Blueprint('orders', __name__, url_prefix='/api/orders')
@@ -23,14 +23,14 @@ def create_order(user_token=None):
     """Create a new order"""
     data = request.get_json()
     
-    if not data or not data.get('user_id') or not data.get('description') or data.get('amount') is None:
-        return jsonify({"error": "user_id, description, and amount are required"}), 400
+    if not data or not data.get('patient_id') or not data.get('description') or data.get('amount') is None:
+        return jsonify({"error": "patient_id, description, and amount are required"}), 400
     
-    if not User.query.get(data['user_id']):
-        return jsonify({"error": "User not found"}), 404
+    if not Patient.query.get(data['patient_id']):
+        return jsonify({"error": "Patient not found"}), 404
     
     order = Order(
-        user_id=data['user_id'],
+        patient_id=data['patient_id'],
         description=data['description'],
         amount=data['amount'],
         status=data.get('status', 'pending')
@@ -70,3 +70,16 @@ def update_order(order_id, user_token=None):
     
     db.session.commit()
     return jsonify(order.to_dict())
+
+
+@orders_bp.route('/<int:order_id>', methods=['DELETE'])
+@token_required
+def delete_order(order_id, user_token=None):
+    """Delete an order"""
+    order = Order.query.get(order_id)
+    if not order:
+        return jsonify({"error": "Order not found"}), 404
+
+    db.session.delete(order)
+    db.session.commit()
+    return jsonify({"message": "Order deleted successfully"}), 200

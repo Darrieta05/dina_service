@@ -61,7 +61,7 @@ def get_token():
             "token": token,
             "type": "Bearer",
             "user_id": user_id,
-            "user_name": user.name,
+            "user_name": user.full_name,
             "message": "Use this token in the Authorization header: 'Authorization: Bearer <token>'"
         }), 200
     
