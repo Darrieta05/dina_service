@@ -101,3 +101,19 @@ def update_appointment(appointment_id, user_token=None):
     
     db.session.commit()
     return jsonify(appointment.to_dict())
+
+
+@appointments_bp.route('/delete/<int:appointment_id>', methods=['PUT'])
+@token_required
+def soft_delete_appointment(appointment_id, user_token=None):
+    """Soft delete an appointment"""
+    appointment = Appointment.query.filter_by(id=appointment_id, is_deleted=False).first()
+    if not appointment:
+        return jsonify({"error": "Appointment not found"}), 404
+
+    appointment.is_deleted = True
+    db.session.commit()
+
+    return jsonify({
+        "message": "Appointment deleted successfully"
+    }), 200
