@@ -11,7 +11,7 @@ appointments_bp = Blueprint('appointments', __name__, url_prefix='/api/appointme
 @token_required
 def get_appointments(user_token=None):
     """Get all appointments"""
-    appointments = Appointment.query.all()
+    appointments = Appointment.query.filter_by(is_deleted=False).all()
     return jsonify({
         "appointments": [a.to_dict() for a in appointments],
         "count": len(appointments)
@@ -60,7 +60,7 @@ def create_appointment(user_token=None):
 @token_required
 def get_appointment(appointment_id, user_token=None):
     """Get a specific appointment by ID"""
-    appointment = Appointment.query.get(appointment_id)
+    appointment = Appointment.query.filter_by(id=appointment_id, is_deleted=False).first()
     if appointment:
         return jsonify(appointment.to_dict())
     return jsonify({"error": "Appointment not found"}), 404
@@ -101,16 +101,3 @@ def update_appointment(appointment_id, user_token=None):
     
     db.session.commit()
     return jsonify(appointment.to_dict())
-
-
-@appointments_bp.route('/<int:appointment_id>', methods=['DELETE'])
-@token_required
-def delete_appointment(appointment_id, user_token=None):
-    """Delete an appointment"""
-    appointment = Appointment.query.get(appointment_id)
-    if not appointment:
-        return jsonify({"error": "Appointment not found"}), 404
-
-    db.session.delete(appointment)
-    db.session.commit()
-    return jsonify({"message": "Appointment deleted successfully"}), 200

@@ -129,6 +129,7 @@ class Appointment(db.Model):
     description = db.Column(db.Text)
     date = db.Column(db.DateTime, nullable=False)
     status = db.Column(db.String(50), default='scheduled')
+    is_deleted = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     def to_dict(self):
@@ -187,7 +188,6 @@ class TicketStatus(db.Model):
             'id': self.id,
             'status': self.status,
             'description': self.description,
-            'is_archived': self.is_archived,
             'created_at': self.created_at.isoformat(),
             'updated_at': self.updated_at.isoformat()
         }
@@ -250,7 +250,6 @@ class OAuthClient(db.Model):
             'client_id': self.client_id,
             'client_name': self.client_name,
             'description': self.description,
-            'is_active': self.is_active,
             'created_at': self.created_at.isoformat()
         }
 

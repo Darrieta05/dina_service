@@ -14,7 +14,7 @@ load_dotenv(Path(__file__).resolve().parent / '.env')
 class Config:
     """Base configuration"""
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    JWT_SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-secret-key-for-local-development')
+    JWT_SECRET_KEY = os.environ.get('SECRET_KEY')
     JWT_EXPIRATION = timedelta(hours=24)
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL', 'sqlite:///dina_service.db')
 

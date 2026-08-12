@@ -122,7 +122,8 @@ def init_db():
                 title="Initial Evaluation",
                 description="First evaluation appointment",
                 date=now + timedelta(days=1, hours=10),
-                status="scheduled"
+                status="scheduled",
+                is_deleted=False
             ),
             Appointment(
                 patient_id=patients[1].id,
@@ -131,7 +132,8 @@ def init_db():
                 title="Follow-up Visit",
                 description="Review patient progress",
                 date=now + timedelta(days=2, hours=14),
-                status="scheduled"
+                status="scheduled",
+                is_deleted=False
             ),
             Appointment(
                 patient_id=patients[2].id,
@@ -140,7 +142,8 @@ def init_db():
                 title="Calibration Review",
                 description="Review calibrated device",
                 date=now + timedelta(days=3, hours=11),
-                status="scheduled"
+                status="scheduled",
+                is_deleted=True
             ),
         ]
 
