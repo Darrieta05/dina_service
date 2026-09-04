@@ -107,6 +107,7 @@ class Patient(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, unique=True)
+    is_deleted = db.Column(db.Boolean, default=False, nullable=False)
 
     appointments = db.relationship('Appointment', backref='patient', lazy=True, cascade='all, delete-orphan')
     orders = db.relationship('Order', backref='patient', lazy=True, cascade='all, delete-orphan')
@@ -114,7 +115,8 @@ class Patient(db.Model):
     def to_dict(self):
         return {
             'id': self.id,
-            'user_id': self.user_id
+            'patient_name': self.user.full_name,
+            'is_deleted': self.is_deleted
         }
 
 
