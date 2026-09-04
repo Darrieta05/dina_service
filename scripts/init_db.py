@@ -66,9 +66,9 @@ def init_db():
         db.session.commit()
 
         doctors = [
-            Doctor(user_id=users[0].id, clinic_id=clinics[0].id, specialization="Audiology"),
-            Doctor(user_id=users[1].id, clinic_id=clinics[1].id, specialization="Otolaryngology"),
-            Doctor(user_id=users[2].id, clinic_id=clinics[2].id, specialization="General Medicine"),
+            Doctor(user_id=users[0].id, clinic_id=clinics[0].id, specialization="Audiology", is_deleted=False),
+            Doctor(user_id=users[1].id, clinic_id=clinics[1].id, specialization="Otolaryngology", is_deleted=False),
+            Doctor(user_id=users[2].id, clinic_id=clinics[2].id, specialization="General Medicine", is_deleted=False),
         ]
 
         patients = [

@@ -90,6 +90,7 @@ class Doctor(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, unique=True)
     clinic_id = db.Column(db.Integer, db.ForeignKey('clinics.id'), nullable=False)
     specialization = db.Column(db.String(100), nullable=False)
+    is_deleted = db.Column(db.Boolean, default=False, nullable=False)
 
     appointments = db.relationship('Appointment', backref='doctor', lazy=True, cascade='all, delete-orphan')
 
@@ -98,7 +99,9 @@ class Doctor(db.Model):
             'id': self.id,
             'user_id': self.user_id,
             'clinic_id': self.clinic_id,
-            'specialization': self.specialization
+            'specialization': self.specialization,
+            'doctor_name': self.user.full_name,
+            'is_deleted': self.is_deleted
         }
 
 
