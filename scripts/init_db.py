@@ -48,9 +48,9 @@ def init_db():
         db.session.commit()
 
         clinics = [
-            Clinic(name="Central Clinic", phone="555-1001", address="100 Main Street"),
-            Clinic(name="North Clinic", phone="555-1002", address="200 North Avenue"),
-            Clinic(name="South Clinic", phone="555-1003", address="300 South Road"),
+            Clinic(name="Central Clinic", phone="555-1001", address="100 Main Street", is_deleted=False),
+            Clinic(name="North Clinic", phone="555-1002", address="200 North Avenue", is_deleted=False),
+            Clinic(name="South Clinic", phone="555-1003", address="300 South Road", is_deleted=False),
         ]
 
         db.session.add_all(clinics)

@@ -50,6 +50,7 @@ class Clinic(db.Model):
     name = db.Column(db.String(100), nullable=False)
     phone = db.Column(db.String(20))
     address = db.Column(db.String(255), nullable=False)
+    is_deleted = db.Column(db.Boolean, default=False, nullable=False)
 
     doctors = db.relationship('Doctor', backref='clinic', lazy=True, cascade='all, delete-orphan')
     consulting_rooms = db.relationship('ConsultingRoom', backref='clinic', lazy=True, cascade='all, delete-orphan')
@@ -59,7 +60,8 @@ class Clinic(db.Model):
             'id': self.id,
             'name': self.name,
             'phone': self.phone,
-            'address': self.address
+            'address': self.address,
+            'is_deleted': self.is_deleted
         }
 
 
