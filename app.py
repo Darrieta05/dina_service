@@ -22,6 +22,9 @@ def create_app(config_name='development'):
     # Register blueprints
     from api.v1.auth.routes import auth_bp, oauth_bp
     from api.v1.users.routes import users_bp
+    from api.v1.patients.routes import patients_bp
+    from api.v1.doctors.routes import doctors_bp
+    from api.v1.clinics.routes import clinics_bp
     from api.v1.orders.routes import orders_bp
     from api.v1.appointments.routes import appointments_bp
     from api.v1.tickets.routes import tickets_bp
@@ -29,6 +32,9 @@ def create_app(config_name='development'):
     app.register_blueprint(auth_bp)
     app.register_blueprint(oauth_bp)
     app.register_blueprint(users_bp)
+    app.register_blueprint(patients_bp)
+    app.register_blueprint(doctors_bp)
+    app.register_blueprint(clinics_bp)
     app.register_blueprint(orders_bp)
     app.register_blueprint(appointments_bp)
     app.register_blueprint(tickets_bp)

@@ -22,15 +22,19 @@ def get_users(user_token=None):
 def create_user(user_token=None):
     """Create a new user"""
     data = request.get_json()
+    required = ['first_name', 'first_lastname', 'second_lastname', 'email']
     
-    if not data or not data.get('name') or not data.get('email'):
-        return jsonify({"error": "Name and email are required"}), 400
+    if not data or not all(field in data for field in required):
+        return jsonify({"error": f"{', '.join(required)} are required"}), 400
     
     if User.query.filter_by(email=data['email']).first():
         return jsonify({"error": "Email already exists"}), 409
     
     user = User(
-        name=data['name'],
+        first_name=data['first_name'],
+        second_name=data.get('second_name'),
+        first_lastname=data['first_lastname'],
+        second_lastname=data['second_lastname'],
         email=data['email'],
         phone=data.get('phone')
     )
@@ -60,11 +64,20 @@ def update_user(user_id, user_token=None):
         return jsonify({"error": "User not found"}), 404
     
     data = request.get_json()
-    if data.get('name'):
-        user.name = data['name']
+    if data.get('first_name'):
+        user.first_name = data['first_name']
+    if 'second_name' in data:
+        user.second_name = data['second_name']
+    if data.get('first_lastname'):
+        user.first_lastname = data['first_lastname']
+    if data.get('second_lastname'):
+        user.second_lastname = data['second_lastname']
     if data.get('email'):
+        existing_user = User.query.filter_by(email=data['email']).first()
+        if existing_user and existing_user.id != user.id:
+            return jsonify({"error": "Email already exists"}), 409
         user.email = data['email']
-    if data.get('phone'):
+    if 'phone' in data:
         user.phone = data['phone']
     
     db.session.commit()
